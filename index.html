@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>申诉工作台 · 核价申诉台</title>
+<meta name="description" content="TEMU 二次核价申诉证据包：成本卡算保本价，整理非同款对比与材料清单，导出可直接提交的申诉材料。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F172A'/%3E%3Cpath d='M10 7h9l4 4v14H10z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M13 15h8M13 20h6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#f5f7fb">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html" aria-label="核价申诉台首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>核价申诉台</strong>
+        <em>TEMU 二次核价证据包</em>
+      </span>
+    </a>
+    <nav class="topnav" aria-label="主导航">
+      <a href="index.html" class="is-active" aria-current="page">申诉工作台</a>
+      <a href="ledger.html">报价台账</a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" id="btnDemo" title="换成蓝牙耳机的示例">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M4 12h6M4 17h9"/><path d="M17 4l1.2 3.3L21 9l-2.8 1.7L17 14l-1.2-3.3L13 9l2.8-1.7z"/></svg>
+        <span>载入示例</span>
+      </button>
+      <button class="btn btn-ghost" id="btnReset" title="清空本机草稿">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        <span>清空</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+
+  <!-- 结论 -->
+  <section class="verdict is-empty" id="verdict" aria-live="polite">
+    <div class="verdict-main">
+      <p class="eyebrow">本次核价结论</p>
+      <h1 id="verdictTitle">填入申报价和系统建议价，马上知道这一单值不值得申诉</h1>
+      <p class="verdict-sub" id="verdictSub">工具会把采购、包装、头程、扣点和退货损耗折算成保本价，再对比系统给的价格。低于保本价就是亏本供货，这是二次核价最硬的一条理由。</p>
+      <div class="verdict-meta">
+        <span class="tag tag-plain" id="verdictTag">等待数据</span>
+        <span id="verdictMetaText">示例商品已填入，直接改数字即可</span>
+      </div>
+    </div>
+    <dl class="verdict-stats">
+      <div>
+        <dt>保本价</dt>
+        <dd id="statBreakEven">—</dd>
+      </div>
+      <div>
+        <dt>可申报上限</dt>
+        <dd id="statTarget">—</dd>
+      </div>
+      <div>
+        <dt>系统建议价</dt>
+        <dd id="statSystem">—</dd>
+      </div>
+      <div id="statGapWrap">
+        <dt id="statGapLabel">按系统价单件亏损</dt>
+        <dd id="statGap">—</dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- 价格区间 -->
+  <section class="range-card" aria-label="价格区间定位">
+    <div class="range-head">
+      <h2>这一单落在哪个区间</h2>
+      <div class="range-legend">
+        <span><i class="lg-loss"></i>亏本区</span>
+        <span><i class="lg-ok"></i>保本到目标区间</span>
+        <span><i class="lg-high"></i>高于目标价</span>
+      </div>
+    </div>
+    <div class="range-track" id="rangeTrack">
+      <span class="range-seg seg-loss" id="segLoss" style="left:0;width:0"></span>
+      <span class="range-seg seg-ok" id="segOk" style="left:0;width:0"></span>
+      <span class="range-seg seg-high" id="segHigh" style="left:0;width:0"></span>
+      <span class="pin pin-danger" id="pinSystem" style="left:0" title="系统建议价"><i></i></span>
+      <span class="pin pin-primary" id="pinDeclared" style="left:0" title="我的申报价"><i></i></span>
+      <span class="pin pin-accent" id="pinBreakEven" style="left:0" title="保本价"><i></i></span>
+      <span class="pin pin-muted" id="pinTarget" style="left:0" title="目标价"><i></i></span>
+    </div>
+    <div class="range-keys" id="rangeKeys"></div>
+    <p class="range-note" id="rangeNote">系统建议价落在保本价左边，说明按平台给的价格做是亏的；落在保本价和目标价之间，说明能保本但利润被压掉。</p>
+  </section>
+
+  <div class="workspace">
+    <div class="stack">
+
+      <!-- 01 成本卡 -->
+      <section class="card" id="cardCost" aria-labelledby="costTitle">
+        <div class="card-head">
+          <span class="step-no">01</span>
+          <div>
+            <h2 class="card-title" id="costTitle">成本卡</h2>
+            <p class="card-desc">把这一单的真实成本拆开，算出保本价和可申报上限。</p>
+          </div>
+          <div class="card-head-aside">
+            <span class="tag tag-info" id="costTag">按件计价</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <label class="field span-2">
+              <span class="field-label">商品名称</span>
+              <input type="text" id="name" autocomplete="off" placeholder="例：不锈钢沥水收纳篮">
+            </label>
+            <label class="field">
+              <span class="field-label">SKU 编号</span>
+              <input type="text" id="sku" autocomplete="off" placeholder="TEMU-KT-0142">
+            </label>
+            <label class="field">
+              <span class="field-label">类目</span>
+              <select id="category">
+                <option>厨房小件</option>
+                <option>家居收纳</option>
+                <option>玩具</option>
+                <option>饰品</option>
+                <option>数码配件</option>
+                <option>其他</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label">采购价 <em>含税</em></span>
+              <span class="input-wrap has-unit"><input type="number" id="purchase" min="0" step="0.01" inputmode="decimal"><span class="unit">元/件</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">包装耗材 <em>袋、盒、标签</em></span>
+              <span class="input-wrap has-unit"><input type="number" id="packaging" min="0" step="0.01" inputmode="decimal"><span class="unit">元/件</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">头程物流 <em>单件分摊</em></span>
+              <span class="input-wrap has-unit"><input type="number" id="freight" min="0" step="0.01" inputmode="decimal"><span class="unit">元/件</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">平台扣点 <em>全托管填 0</em></span>
+              <span class="input-wrap has-unit"><input type="number" id="commission" min="0" max="100" step="0.1" inputmode="decimal"><span class="unit">%</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">退货损耗率 <em>退货与残次</em></span>
+              <span class="input-wrap has-unit"><input type="number" id="returnRate" min="0" max="100" step="0.1" inputmode="decimal"><span class="unit">%</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">目标净利率 <em>你希望留下多少</em></span>
+              <span class="input-wrap has-unit"><input type="number" id="margin" min="0" max="90" step="0.5" inputmode="decimal"><span class="unit">%</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">我的申报价</span>
+              <span class="input-wrap has-unit"><input type="number" id="declared" min="0" step="0.01" inputmode="decimal"><span class="unit">元/件</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">系统建议价 <em>后台给的</em></span>
+              <span class="input-wrap has-unit"><input type="number" id="system" min="0" step="0.01" inputmode="decimal"><span class="unit">元/件</span></span>
+            </label>
+          </div>
+          <p class="formula" id="formula">保本价 = 单件直接成本 ÷（1 − 扣点 − 退货损耗率）。申报上限再加回你的目标净利率。</p>
+        </div>
+        <div class="card-foot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>
+          头程按单件分摊：整批运费 ÷ 件数。报价口径含糊，是二次核价被驳回最常见的原因。
+        </div>
+      </section>
+
+      <!-- 02 风险与替代 -->
+      <section class="card" id="cardRisk" aria-labelledby="riskTitle">
+        <div class="card-head">
+          <span class="step-no">02</span>
+          <div>
+            <h2 class="card-title" id="riskTitle">风险与替代方案</h2>
+            <p class="card-desc">先排除会把自己做进去的做法，再决定是申诉还是改结构。</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="risk-grid">
+            <div>
+              <h3 class="block-title">三种高风险做法</h3>
+              <ul class="compliance-list">
+                <li class="compliance-item">
+                  <span class="badge badge-no">不要</span>
+                  <span><b>贴着保本价先上架，再指望申诉补差价。</b>上架价一旦生效，会成为同款比价的新基准，后面更难报上去。</span>
+                </li>
+                <li class="compliance-item">
+                  <span class="badge badge-no">不要</span>
+                  <span><b>为了过核价承诺改材质、拆套装或换薄包装。</b>平台按承诺复核，二次违规可能直接下架。</span>
+                </li>
+                <li class="compliance-item">
+                  <span class="badge badge-no">不要</span>
+                  <span><b>同一批竞品链接反复申诉同一个 SKU。</b>链接失效或同款被识别后，后面几次会被直接驳回。</span>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3 class="block-title">替代方案：组合装试算</h3>
+              <table id="bundleTable">
+                <thead>
+                  <tr><th>方案</th><th>直接成本</th><th>保本价</th><th>折算单件</th><th>建议申报</th></tr>
+                </thead>
+                <tbody id="bundleBody"></tbody>
+              </table>
+              <p class="bundle-note" id="bundleNote">按「共用一套包装：包材 +60%、头程 +85%」粗算，请按实际装箱调整。套装申报时，后台按套核价。</p>
+            </div>
+          </div>
+        </div>
+        <div class="card-foot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 9v4M12 17h.01"/></svg>
+          依据 Temu 二次核价入口的常见驳回原因整理。平台规则会变，提交前以后台当前要求为准。
+        </div>
+      </section>
+
+      <!-- 03 非同款 -->
+      <section class="card" id="cardDiff" aria-labelledby="diffTitle">
+        <div class="card-head">
+          <span class="step-no">03</span>
+          <div>
+            <h2 class="card-title" id="diffTitle">非同款对比</h2>
+            <p class="card-desc">写下自己的工艺，再录入比对商品。差异表会自动生成，成为申诉正文的第二段。</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-label">材质</span>
+              <input type="text" id="myMaterial" autocomplete="off" placeholder="例：304 不锈钢，0.6mm 板厚">
+            </label>
+            <label class="field">
+              <span class="field-label">规格尺寸</span>
+              <input type="text" id="mySpec" autocomplete="off" placeholder="例：32×22×12cm，容量 6.5L">
+            </label>
+            <label class="field">
+              <span class="field-label">套装件数</span>
+              <input type="text" id="myCount" autocomplete="off" placeholder="例：3 件套（含接水盘）">
+            </label>
+            <label class="field">
+              <span class="field-label">工艺与质检</span>
+              <input type="text" id="myCraft" autocomplete="off" placeholder="例：R 角打磨，24h 盐雾测试">
+            </label>
+          </div>
+
+          <div class="subhead">比对商品 <span class="mini">手动录入，工具不抓取平台页面</span></div>
+
+          <div class="comp">
+            <div class="comp-head">
+              <span class="comp-title">竞品 1</span>
+              <span class="comp-summary-note" id="comp1Note">未填写</span>
+            </div>
+            <div class="comp-body">
+              <label class="field">
+                <span class="field-label">商品链接 <em>买手要能打开</em></span>
+                <input type="url" id="c1link" autocomplete="off" placeholder="https://detail.1688.com/offer/...">
+              </label>
+              <div class="row2">
+                <label class="field">
+                  <span class="field-label">售价</span>
+                  <span class="input-wrap has-unit"><input type="number" id="c1price" min="0" step="0.01" inputmode="decimal"><span class="unit">元</span></span>
+                </label>
+                <label class="field">
+                  <span class="field-label">材质</span>
+                  <input type="text" id="c1material" autocomplete="off" placeholder="201 不锈钢，0.4mm">
+                </label>
+              </div>
+              <div class="row2">
+                <label class="field">
+                  <span class="field-label">规格尺寸</span>
+                  <input type="text" id="c1spec" autocomplete="off" placeholder="28×18×10cm">
+                </label>
+                <label class="field">
+                  <span class="field-label">套装件数</span>
+                  <input type="text" id="c1count" autocomplete="off" placeholder="单件">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="comp">
+            <div class="comp-head">
+              <span class="comp-title">竞品 2 · 选填</span>
+              <span class="comp-summary-note" id="comp2Note">选填</span>
+            </div>
+            <div class="comp-body">
+              <label class="field">
+                <span class="field-label">商品链接 <em>买手要能打开</em></span>
+                <input type="url" id="c2link" autocomplete="off" placeholder="https://detail.1688.com/offer/...">
+              </label>
+              <div class="row2">
+                <label class="field">
+                  <span class="field-label">售价</span>
+                  <span class="input-wrap has-unit"><input type="number" id="c2price" min="0" step="0.01" inputmode="decimal"><span class="unit">元</span></span>
+                </label>
+                <label class="field">
+                  <span class="field-label">材质</span>
+                  <input type="text" id="c2material" autocomplete="off" placeholder="201 不锈钢，0.4mm">
+                </label>
+              </div>
+              <div class="row2">
+                <label class="field">
+                  <span class="field-label">规格尺寸</span>
+                  <input type="text" id="c2spec" autocomplete="off" placeholder="28×18×10cm">
+                </label>
+                <label class="field">
+                  <span class="field-label">套装件数</span>
+                  <input type="text" id="c2count" autocomplete="off" placeholder="单件">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="comp">
+            <div class="comp-head">
+              <span class="comp-title">竞品 3 · 选填</span>
+              <span class="comp-summary-note" id="comp3Note">选填</span>
+            </div>
+            <div class="comp-body">
+              <label class="field">
+                <span class="field-label">商品链接 <em>买手要能打开</em></span>
+                <input type="url" id="c3link" autocomplete="off" placeholder="https://detail.1688.com/offer/...">
+              </label>
+              <div class="row2">
+                <label class="field">
+                  <span class="field-label">售价</span>
+                  <span class="input-wrap has-unit"><input type="number" id="c3price" min="0" step="0.01" inputmode="decimal"><span class="unit">元</span></span>
+                </label>
+                <label class="field">
+                  <span class="field-label">材质</span>
+                  <input type="text" id="c3material" autocomplete="off" placeholder="201 不锈钢，0.4mm">
+                </label>
+              </div>
+              <div class="row2">
+                <label class="field">
+                  <span class="field-label">规格尺寸</span>
+                  <input type="text" id="c3spec" autocomplete="off" placeholder="28×18×10cm">
+                </label>
+                <label class="field">
+                  <span class="field-label">套装件数</span>
+                  <input type="text" id="c3count" autocomplete="off" placeholder="单件">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="diff-summary is-empty" id="diffSummary">
+            还没有可对比的竞品。至少录入 1 条链接和材质，差异表才会生成。
+          </div>
+        </div>
+        <div class="card-foot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>
+          竞品材料由你自己上传或录入。自动抓取平台页面有条款风险，这个工具不做。
+        </div>
+      </section>
+
+      <!-- 04 理由与证据 -->
+      <section class="card" id="cardAppeal" aria-labelledby="appealTitle">
+        <div class="card-head">
+          <span class="step-no">04</span>
+          <div>
+            <h2 class="card-title" id="appealTitle">申诉理由与证据</h2>
+            <p class="card-desc">后台一次只能选一个理由。选最站得住的那个，其余差异写进正文。</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="reason-grid" role="radiogroup" aria-label="申诉理由">
+            <label class="reason">
+              <input type="radio" name="reason" value="diff">
+              <span class="dot" aria-hidden="true"></span>
+              <span class="reason-text"><b>非同款</b><span>材质、规格、件数有实质差异</span></span>
+              <span class="reason-tag" hidden>推荐</span>
+            </label>
+            <label class="reason">
+              <input type="radio" name="reason" value="cost">
+              <span class="dot" aria-hidden="true"></span>
+              <span class="reason-text"><b>成本上涨</b><span>原材料、头程或汇率涨了</span></span>
+              <span class="reason-tag" hidden>推荐</span>
+            </label>
+            <label class="reason">
+              <input type="radio" name="reason" value="craft">
+              <span class="dot" aria-hidden="true"></span>
+              <span class="reason-text"><b>工艺升级</b><span>功能、质检标准高于比对款</span></span>
+              <span class="reason-tag" hidden>推荐</span>
+            </label>
+            <label class="reason">
+              <input type="radio" name="reason" value="bundle">
+              <span class="dot" aria-hidden="true"></span>
+              <span class="reason-text"><b>组合装</b><span>件数多于比对商品</span></span>
+              <span class="reason-tag" hidden>推荐</span>
+            </label>
+            <label class="reason">
+              <input type="radio" name="reason" value="package">
+              <span class="dot" aria-hidden="true"></span>
+              <span class="reason-text"><b>包装升级</b><span>礼盒、加固或独立包装</span></span>
+              <span class="reason-tag" hidden>推荐</span>
+            </label>
+          </div>
+
+          <label class="field" style="margin-top:14px;display:block">
+            <span class="field-label">补充说明 <em>会写进正文第三段，越具体越好</em></span>
+            <textarea id="extraNote" placeholder="例：供应商 9 月对 304 卷料调价，同规格采购价由 5.4 元涨至 6.0 元，附调价函。"></textarea>
+          </label>
+
+          <div class="evidence-head">
+            <strong>材料清单</strong>
+            <span class="evidence-hint">勾选已备齐的，导出时会带进申诉包</span>
+            <span class="evidence-progress">
+              <span class="progress-bar"><i id="evBar"></i></span>
+              <span id="evCount">0 / 8</span>
+            </span>
+          </div>
+          <div class="evidence-list" id="evidenceList"></div>
+        </div>
+        <div class="card-foot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+          申诉结果由平台买手判定。工具只保证材料齐全、口径一致，不承诺通过率。
+        </div>
+      </section>
+
+    </div>
+
+    <aside class="side">
+      <section class="card preview" aria-label="申诉包预览">
+        <div class="preview-head">
+          <div class="preview-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h4"/></svg>
+            申诉包预览
+          </div>
+          <div class="tabs" role="tablist" aria-label="申诉包内容">
+            <button class="tab" role="tab" id="tab-appeal" aria-selected="true" aria-controls="paneAppeal" data-pane="appeal">申诉正文</button>
+            <button class="tab" role="tab" id="tab-diff" aria-selected="false" aria-controls="paneDiff" data-pane="diff">差异对照</button>
+            <button class="tab" role="tab" id="tab-evidence" aria-selected="false" aria-controls="paneEvidence" data-pane="evidence">材料清单</button>
+          </div>
+        </div>
+        <div class="preview-body">
+          <div id="paneAppeal" role="tabpanel" aria-labelledby="tab-appeal">
+            <div class="appeal-doc" id="appealDoc"></div>
+          </div>
+          <div id="paneDiff" role="tabpanel" aria-labelledby="tab-diff" hidden>
+            <div id="diffTablePane"></div>
+          </div>
+          <div id="paneEvidence" role="tabpanel" aria-labelledby="tab-evidence" hidden>
+            <ul class="evidence-report" id="evidencePane"></ul>
+          </div>
+        </div>
+        <div class="preview-actions">
+          <div class="primary-row">
+            <button class="btn btn-primary" id="btnPrint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>
+              导出 PDF 申诉包
+            </button>
+            <button class="btn" id="btnSave">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+              存入台账
+            </button>
+          </div>
+          <div class="secondary-row">
+            <button class="btn btn-sm" id="btnPng">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              下载长图
+            </button>
+            <button class="btn btn-sm" id="btnCopy">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+              复制正文
+            </button>
+            <button class="btn btn-sm" id="btnTxt">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>
+              下载 txt
+            </button>
+          </div>
+          <p class="preview-hint">数据只存在本机。PDF 走浏览器打印，在对话框里选「存储为 PDF」。</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<div class="print-sheet" id="printSheet" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript>
+  <div style="padding:24px;max-width:640px;margin:0 auto">
+    <h2>需要开启 JavaScript</h2>
+    <p class="muted">这个工具在浏览器里实时计算，不会上传你的数据。请允许脚本后刷新。</p>
+  </div>
+</noscript>
+
+<script src="app.js"></script>
+</body>
+</html>
