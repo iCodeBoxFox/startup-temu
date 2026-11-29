@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="web">
+<title>报价台账 · 核价申诉台</title>
+<meta name="description" content="记录每个 SKU 的每次报价、申诉结果和买手反馈，下次报价前先看这里。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F172A'/%3E%3Cpath d='M10 7h9l4 4v14H10z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M13 15h8M13 20h6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#f5f7fb">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html" aria-label="核价申诉台首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>核价申诉台</strong>
+        <em>TEMU 二次核价证据包</em>
+      </span>
+    </a>
+    <nav class="topnav" aria-label="主导航">
+      <a href="index.html">申诉工作台</a>
+      <a href="ledger.html" class="is-active" aria-current="page">报价台账</a>
+    </nav>
+    <div class="topbar-actions">
+      <a class="btn btn-ghost" href="index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>新建申诉</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+  <div class="page-head">
+    <div>
+      <h1>报价台账</h1>
+      <p>每个 SKU 报过几次、平台给多少、买手怎么回的，都记在这。下次报价前先看上一轮，别用同一个理由被驳第二次。</p>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnDemoRecords">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M4 12h6M4 17h9"/><path d="M17 4l1.2 3.3L21 9l-2.8 1.7L17 14l-1.2-3.3L13 9l2.8-1.7z"/></svg>
+        载入演示台账
+      </button>
+      <a class="btn btn-primary" href="index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        新建申诉包
+      </a>
+    </div>
+  </div>
+
+  <div class="banner">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>
+    <span><strong>台账只存在这台电脑上。</strong>换浏览器或清缓存会丢，重要记录先导出 PDF 留档。这里的「通过」是你自己记录的结果，不是平台承诺。</span>
+  </div>
+
+  <dl class="ledger-stats" id="statsRow">
+    <div class="stat-card"><dt>收录 SKU</dt><dd id="statTotal">0</dd></div>
+    <div class="stat-card"><dt>待提交</dt><dd id="statPending">0</dd></div>
+    <div class="stat-card is-ok"><dt>已通过</dt><dd id="statPassed">0</dd></div>
+    <div class="stat-card is-danger"><dt>被驳回</dt><dd id="statRejected">0</dd></div>
+  </dl>
+
+  <div class="table-card">
+    <div class="table-scroll">
+      <table class="ledger" id="ledgerTable">
+        <thead>
+          <tr>
+            <th>商品 / SKU</th>
+            <th style="text-align:right">申报价</th>
+            <th style="text-align:right">系统价</th>
+            <th style="text-align:right">保本价</th>
+            <th style="text-align:right">系统价差</th>
+            <th>理由</th>
+            <th>结果</th>
+            <th>买手反馈与建议</th>
+            <th style="text-align:right">操作</th>
+          </tr>
+        </thead>
+        <tbody id="ledgerBody"></tbody>
+      </table>
+    </div>
+    <div class="empty-state" id="emptyState" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z"/><path d="M3 7l2-4h14l2 4"/><path d="M9 12h6"/></svg>
+      <h3>台账还是空的</h3>
+      <p>在工作台填完成本卡，点「存入台账」，这里会记下报价、系统价和你选的理由。同一个 SKU 再报时，会自动连上上一轮的记录。</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="index.html">去生成第一份申诉包</a>
+        <button class="btn" id="btnDemoEmpty">先看演示数据</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<dialog id="resultDialog" aria-labelledby="resultTitle">
+  <div class="dialog-head">
+    <div>
+      <h2 id="resultTitle">记录这一轮结果</h2>
+      <p id="resultSku">—</p>
+    </div>
+    <button class="btn btn-ghost btn-sm dialog-close" id="btnDialogClose" aria-label="关闭">✕</button>
+  </div>
+  <div class="dialog-body">
+    <label class="field">
+      <span class="field-label">结果</span>
+      <select id="resultSelect">
+        <option value="待提交">待提交</option>
+        <option value="已通过">已通过</option>
+        <option value="被驳回">被驳回</option>
+        <option value="已放弃">已放弃</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">买手反馈 <em>后台原话最好</em></span>
+      <textarea id="resultFeedback" placeholder="例：同款最低价 4.2，请按此价供货"></textarea>
+    </label>
+    <p class="muted" style="font-size:11.5px;line-height:1.7;margin:0">记录结果不会改动申诉材料，只帮你下一轮少走弯路。</p>
+  </div>
+  <div class="dialog-foot">
+    <button class="btn" id="btnDialogCancel">取消</button>
+    <button class="btn btn-primary" id="btnDialogSave">保存</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="ledger.js"></script>
+</body>
+</html>
