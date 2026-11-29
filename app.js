@@ -88,6 +88,30 @@ const esc = (s) => String(s == null ? '' : s)
 
 const titleCaseKey = (k) => k.charAt(0).toUpperCase() + k.slice(1);
 
+/**
+ * 比较两个字段值是否指向同一件事。
+ * 全角/半角、空格、顿号写法不同不算差异；一边只是把另一边写得更细（多 6 个字以内，
+ * 如「13mm 动圈」vs「13mm 动圈单元」）也不算。多出的是实打实的一件东西（如多一根线）才算。
+ * 这是启发式：结果只用于给出建议，最终由卖家在导出前自己核一遍。
+ */
+const normValue = (value) => String(value || '')
+  .toLowerCase()
+  .replace(/[＋+]/g, '+')
+  .replace(/[（(]/g, '(')
+  .replace(/[）)]/g, ')')
+  .replace(/[、，,;；/\s]/g, '')
+  .replace(/[×x*]/g, 'x');
+
+function sameValue(left, right) {
+  const a = normValue(left);
+  const b = normValue(right);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (a.includes(b)) return a.length - b.length <= 6;
+  if (b.includes(a)) return b.length - a.length <= 6;
+  return false;
+}
+
 function nowStamp() {
   const d = new Date();
   const p = (x) => String(x).padStart(2, '0');
@@ -181,9 +205,8 @@ function calc(s) {
 
   const diffDims = DIMS.map(([key, label]) => {
     const my = String(s['my' + titleCaseKey(key)] || '').trim();
-    const norm = (v) => String(v).toLowerCase().replace(/\s/g, '');
     const cells = comps.map((c) => ({ id: c.id, value: String(c[key] || '').trim() }));
-    const different = my !== '' && cells.some((cell) => cell.value !== '' && norm(cell.value) !== norm(my));
+    const different = my !== '' && cells.some((cell) => cell.value !== '' && !sameValue(my, cell.value));
     return { key, label, my, different, cells };
   });
   const diffCount = diffDims.filter((d) => d.different).length;
@@ -383,7 +406,7 @@ function renderDiff(s, c) {
     const labels = c.diffLabels;
     box.innerHTML = `已录入 <strong>${c.comps.length}</strong> 个比对商品` +
       (labels.length
-        ? `，识别出 <strong>${labels.length}</strong> 项实质差异：${labels.map(esc).join('、')}`
+        ? `，识别出 <strong>${labels.length}</strong> 项实质差异：${labels.map(esc).join('、')}（自动比对，提交前自己再核一遍）`
         : '，但材质、规格、件数还没有可对比的差异，非同款理由会站不住') +
       (c.checked.some((e) => e.id === 'links') ? '' : '。竞品链接还没勾进材料清单。');
   }
@@ -428,7 +451,7 @@ function renderDiff(s, c) {
     c.comps.forEach((comp, idx) => {
       const cell = d.cells[idx];
       const val = cell.value;
-      const isDiff = d.different && val !== '' && d.my && val.toLowerCase().replace(/\s/g, '') !== d.my.toLowerCase().replace(/\s/g, '');
+      const isDiff = d.different && val !== '' && d.my && !sameValue(d.my, val);
       rows += `<td class="${isDiff ? 'is-diff' : ''} ${val ? '' : 'empty-cell'}">${val ? esc(val) : '—'}</td>`;
     });
     rows += '</tr>';
