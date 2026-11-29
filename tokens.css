@@ -1,0 +1,58 @@
+:root {
+  /* 表面与文字 */
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #eef2f8;
+  --text: #0f172a;
+  --text-2: #334155;
+  --muted: #55657d;
+  --muted-2: #5f6e84;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+
+  /* 品牌 */
+  --primary: #2457f5;
+  --primary-dark: #1b45c9;
+  --primary-soft: #edf2ff;
+  --primary-line: #c9d7ff;
+  --accent: #0f8f8e;
+  --accent-dark: #0b6f6e;
+  --accent-soft: #e6f6f5;
+  --accent-line: #b8e3e1;
+
+  /* 状态 */
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --danger-line: #f6d4d1;
+  --warn: #b45309;
+  --warn-soft: #fff8ec;
+  --warn-line: #f2ddb8;
+  --ok: #0f7b5f;
+  --ok-soft: #e9f8f1;
+  --ok-line: #c4e7d9;
+
+  /* 形状 */
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 6px 20px -8px rgba(15, 23, 42, 0.16);
+  --shadow-lg: 0 18px 40px -20px rgba(15, 23, 42, 0.28);
+
+  /* 字体 */
+  --font: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* 间距 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+
+  --topbar-h: 60px;
+}
