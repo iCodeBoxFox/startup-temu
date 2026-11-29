@@ -477,7 +477,7 @@
               下载 txt
             </button>
           </div>
-          <p class="preview-hint">数据只存在本机。PDF 走浏览器打印，在对话框里选「存储为 PDF」。</p>
+          <p class="preview-hint">数据默认只存在本机。登录后自动同步到账号，换电脑接着用；PDF 走浏览器打印，在对话框里选「存储为 PDF」。</p>
         </div>
       </section>
     </aside>
@@ -494,6 +494,22 @@
   </div>
 </noscript>
 
+<script src="/__studio/s.js" data-product="temu" data-name="TEMU 二次核价申诉证据包" data-core="appeal_exported"></script>
+<script src="studio-bridge.js"></script>
 <script src="app.js"></script>
+
+<script>
+/* 错误信标：浏览器报错时打一个 GET，nginx 记日志、工场把它收成工单。 */
+(function () {
+  function send(message) {
+    try {
+      var img = new Image();
+      img.src = '/__feedback?m=' + encodeURIComponent(String(message).slice(0, 300)) + '&u=' + encodeURIComponent(location.href.slice(0, 200));
+    } catch (error) { /* 信标本身不能抛错 */ }
+  }
+  window.addEventListener('error', function (event) { send(event.message || 'error'); });
+  window.addEventListener('unhandledrejection', function (event) { send((event.reason && event.reason.message) || 'promise rejection'); });
+})();
+</script>
 </body>
 </html>
